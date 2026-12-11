@@ -143,14 +143,16 @@ class BilingualBuildTests(unittest.TestCase):  # pylint: disable=too-many-public
     def assert_rejected_without_clearing(self, expected):
         """An invalid input must leave the preceding output intact."""
         self.output.mkdir(exist_ok=True)
-        sentinel = self.output / "sentinel.txt"
-        sentinel.write_text("previous build", encoding="utf-8")
+        previous_output_file = self.output / "sentinel.txt"
+        previous_output_file.write_text("previous build", encoding="utf-8")
         with self.assertLogs(level="CRITICAL") as messages, self.assertRaises(
             SystemExit
         ):
             builder.build_blog(self.arguments)
         self.assertIn(expected, "\n".join(messages.output))
-        self.assertEqual(sentinel.read_text(encoding="utf-8"), "previous build")
+        self.assertEqual(
+            previous_output_file.read_text(encoding="utf-8"), "previous build"
+        )
 
     def test_routes_interface_search_and_feed(self):
         """All URL forms use matching content, navigation and search data."""
