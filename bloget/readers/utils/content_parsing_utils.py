@@ -6,10 +6,14 @@ Content parser for texts & notes.
 
 import html
 import logging
+import os
+import posixpath
+from urllib.parse import urlsplit, urlunsplit, unquote
 
 from bs4 import BeautifulSoup
 from markdown import markdown
 
+from bloget import routing
 from bloget.readers import metadata_reader
 
 
@@ -110,27 +114,57 @@ def get_internal_link(
     Returns full link to a current page if a link is relative.
     """
 
-    def delete_slashes(item: str):
-        return item.strip("/")
+    parsed = urlsplit(link)
+    path = _site_path(link, metadata.settings["url"])
+    if path is None:
+        return link
+    public_path = _public_path(unquote(path), page_path, metadata)
+    result = routing.url(metadata.settings["url"], public_path)
+    if path.endswith("/") and not result.endswith("/"):
+        result += "/"
+    url = urlsplit(result)
+    return urlunsplit((url.scheme, url.netloc, url.path, parsed.query, parsed.fragment))
 
-    result = link
-    is_url = link.startswith("http://") or link.startswith("https://")
 
-    if not is_url:
-        link_parts = [metadata.settings["url"]]
+def _site_path(link: str, base: str) -> str | None:
+    """Return a site-relative path, leaving external schemes and origins alone."""
+    parsed = urlsplit(link)
+    if not parsed.scheme and not parsed.netloc:
+        return parsed.path or None
+    site = urlsplit(base)
+    if (
+        parsed.scheme not in ("", "http", "https")
+        or parsed.netloc.lower() != site.netloc.lower()
+    ):
+        return None
+    prefix = site.path.rstrip("/")
+    if prefix and parsed.path != prefix and not parsed.path.startswith(prefix + "/"):
+        return None
+    return parsed.path[len(prefix) :] or "/"
 
-        is_relative_path = not link.startswith("/")
 
-        if is_relative_path:
-            link_parts.append(page_path)
-
-        link_parts.append(link)
-
-        link_parts = map(delete_slashes, link_parts)
-
-        result = "/".join(link_parts)
-
-    return result
+def _public_path(
+    path: str, page_path: str, metadata: metadata_reader.BlogMetadata
+) -> str:
+    """Resolve page links in the current language and files in their asset folders."""
+    if path.startswith("/"):
+        logical = path.strip("/")
+    else:
+        source_page = routing.unlocalize(page_path, metadata.languages)
+        logical = posixpath.normpath(posixpath.join(source_page, path)).strip("/")
+    explicit = routing.unlocalize(logical, metadata.languages) != logical
+    public_file = os.path.join(metadata.paths["public"], *logical.split("/"))
+    source_file = os.path.join(metadata.paths["pages"], *logical.split("/"))
+    if (
+        explicit
+        or os.path.isfile(public_file)
+        or (path.startswith("/") and os.path.isfile(source_file))
+    ):
+        return logical
+    if os.path.isfile(source_file):
+        parent, name = posixpath.split(logical)
+        return posixpath.join(metadata.route(parent), name)
+    return metadata.route(logical if logical != "." else "")
 
 
 def _update_internal_links(

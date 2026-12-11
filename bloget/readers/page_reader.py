@@ -9,7 +9,7 @@ import os
 from dataclasses import dataclass
 from typing import Any
 
-from bloget import constants, utils
+from bloget import utils
 from bloget.readers import metadata_reader
 from bloget.readers.utils import content_parsing_utils
 
@@ -33,7 +33,7 @@ class BlogPageMetadata:
 
 
 @dataclass
-class BlogPage:
+class BlogPage:  # pylint: disable=too-many-instance-attributes
     """
     Container for a page (note or text).
     """
@@ -45,6 +45,16 @@ class BlogPage:
 
     metadata: BlogPageMetadata
     attachments: list[str]
+    source_path: str = ""
+    language_code: str = ""
+
+    def image(self, name: str) -> str:
+        """Find a localized cover/thumbnail, or its shared version."""
+        stem, extension = os.path.splitext(name)
+        localized = f"{stem}-{self.language_code}{extension}"
+        return next(
+            (item for item in (localized, name) if item in self.attachments), ""
+        )
 
     @property
     def title(self) -> str:
@@ -96,13 +106,15 @@ def get_page(page_folder_path: str, metadata: metadata_reader.BlogMetadata) -> B
     """
 
     page_folder_name = _get_page_folder_name(page_folder_path, metadata)
-    page_path = _get_page_path(page_folder_path, metadata)
+    source_path = _get_page_path(page_folder_path, metadata)
+    page_path = metadata.route(source_path)
 
-    page_info, page_markdown = _read_page_source(page_folder_path)
+    source_file = os.path.join(page_folder_path, f"{metadata.current_language}.md")
+    page_info, page_markdown = utils.read_markdown_with_frontmatter(source_file)
     page_text = _get_page_text(page_markdown, page_path, metadata)
-    page_metadata = _get_page_metadata(page_info, page_folder_path)
+    page_metadata = _get_page_metadata(page_info, source_file)
 
-    page_attachments = _get_page_attachments(page_folder_path)
+    page_attachments = _get_page_attachments(page_folder_path, metadata.languages)
 
     return BlogPage(
         page_folder_path,
@@ -111,16 +123,9 @@ def get_page(page_folder_path: str, metadata: metadata_reader.BlogMetadata) -> B
         page_text,
         page_metadata,
         page_attachments,
+        source_path,
+        metadata.current_language,
     )
-
-
-def _read_page_source(folder_path: str) -> tuple[dict[str, Any], str]:
-    """
-    Reads page markdown and extracts frontmatter + body.
-    """
-
-    file_path = os.path.join(folder_path, constants.PAGE_TEXT_FILE_NAME)
-    return utils.read_markdown_with_frontmatter(file_path)
 
 
 def _get_page_folder_name(
@@ -160,16 +165,12 @@ def _get_page_path(folder_path: str, metadata: metadata_reader.BlogMetadata) -> 
     return "" if page_path == os.curdir else page_path.replace(os.sep, "/")
 
 
-def _get_page_attachments(folder_path: str) -> list[str]:
+def _get_page_attachments(folder_path: str, languages: tuple[str, str]) -> list[str]:
     """
     Makes list of attachments in a page folder.
     """
 
-    predefined_file_names = [
-        constants.PAGE_TEXT_FILE_NAME,
-        # можно потом удалить, если index.yaml больше нигде не останется:
-        constants.PAGE_INFO_FILE_NAME,
-    ]
+    predefined_file_names = [f"{language}.md" for language in languages]
 
     file_names = os.listdir(folder_path)
 
@@ -244,25 +245,24 @@ def _get_page_metadata(page_info: dict[str, Any], folder_path: str) -> BlogPageM
 
     page_created = _normalize_created(page_info.get("created"), folder_path)
 
-    page_options = page_info.get("options")
-    if page_options is None:
-        page_options = []
-
-    page_stacks = page_info.get("stacks")
-    if page_stacks is None:
-        page_stacks = []
-
-    page_tags = page_info.get("tags")
-    if page_tags is None:
-        page_tags = []
+    lists = {}
+    for key in ("options", "stacks", "tags"):
+        value = page_info.get(key)
+        if value is None:
+            value = []
+        if not isinstance(value, list) or not all(
+            isinstance(item, str) for item in value
+        ):
+            utils.raise_error(f"Invalid {key} list in {folder_path}")
+        lists[key] = value
 
     return BlogPageMetadata(
         title=page_title,
         description=page_description,
         created=page_created,
-        options=page_options,
-        stacks=page_stacks,
-        tags=page_tags,
+        options=lists["options"],
+        stacks=lists["stacks"],
+        tags=lists["tags"],
     )
 
 

@@ -24,13 +24,13 @@
                     href="{{ stack_urls[page_stack] }}"
                     class="{{ stack_chip_class_clickable }}"
                     >
-                    {{ stacks[page_stack] }}
+                    {{ stacks.get(page_stack, page_stack) }}
                     </a>
                     {% else %}
                     <span
                     class="{{ stack_chip_class }}"
                     >
-                    {{ stacks[page_stack] }}
+                    {{ stacks.get(page_stack, page_stack) }}
                     </span>
                     {% endif %}
                 {% endfor %}
@@ -41,7 +41,7 @@
 
           <div class="mt-5">
             <div class="prose-like">
-              <p><img alt="{{ language.get('cover') }}" src="{{ settings['url'] }}/{{ page_path }}/cover.png"/></p>
+              {% if cover %}<p><img alt="{{ language.get('cover') }}" src="{{ site_url(page_path ~ "/" ~ cover) }}"/></p>{% endif %}
               {{ page_text | safe }}
             </div>
 

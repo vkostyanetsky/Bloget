@@ -9,7 +9,7 @@ import os
 import typing
 from dataclasses import dataclass
 
-from bloget import constants, utils
+from bloget import constants, routing, utils
 from bloget.readers import metadata_reader, page_reader, pages_reader
 from bloget.writers.utils import page_writing_utils, taxonomy_utils
 
@@ -60,13 +60,13 @@ def write_note_lists(
 
     notes = page_writing_utils.get_notes(pages.notes)
     notes_folder_path = os.path.join(
-        metadata.paths["output"], constants.NOTES_FOLDER_NAME
+        metadata.paths["output"], metadata.route(constants.NOTES_FOLDER_NAME)
     )
 
     _write_note_lists(
         NoteLists(
             notes=notes,
-            path=constants.NOTES_FOLDER_NAME,
+            path=metadata.route(constants.NOTES_FOLDER_NAME),
             folder_path=notes_folder_path,
             tag=None,
         ),
@@ -104,8 +104,10 @@ def _write_note_lists_by_tags(
                 notes=taxonomy_utils.get_pages_by_term(
                     notes, tag, taxonomy_utils.get_note_tags
                 ),
-                path=taxonomy_utils.get_term_page_path(
-                    constants.NOTES_FOLDER_NAME, constants.TAGS_FOLDER_NAME, tag
+                path=metadata.route(
+                    taxonomy_utils.get_term_page_path(
+                        constants.NOTES_FOLDER_NAME, constants.TAGS_FOLDER_NAME, tag
+                    )
                 ),
                 folder_path=taxonomy_utils.get_term_folder_path(
                     notes_folder_path, constants.TAGS_FOLDER_NAME, tag
@@ -197,7 +199,7 @@ def _get_note_list_page_url(
     url_parts = metadata.settings["url"]
     page_path = _get_note_list_page_path(lists, list_number)
 
-    return f"{url_parts}/{page_path}"
+    return routing.url(url_parts, page_path)
 
 
 def _get_note_list_page_title(
@@ -234,7 +236,7 @@ def _get_note_list_template_parameters(
     result["page_count"] = lists.page_count
     result["notes"] = list_notes
     result["tags"] = metadata.tags
-    result["notes_folder"] = constants.NOTES_FOLDER_NAME
+    result["notes_folder"] = metadata.route(constants.NOTES_FOLDER_NAME)
 
     # A pre-generated list of a tag knows the tag it is filtered by, so that
     # its chips are able to show which filter is applied.

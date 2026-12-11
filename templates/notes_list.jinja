@@ -17,9 +17,9 @@
         </div>
 
         <p class="text-sm text-slate-600">
-          {{ language['shown'] }}: <span id="count" class="font-semibold text-slate-900">0</span>
+          {{ language['shown'] }}: <span id="count" class="font-semibold text-slate-900">{{ page_notes }}</span>
           <span class="text-slate-400">·</span>
-          <span id="pageInfo">{{ language['page'] }}</span>
+          <span id="pageInfo">{{ language['page'] }} {{ page }} {{ language['of'] }} {{ page_count }}</span>
         </p>
       </section>
 
@@ -91,7 +91,8 @@
   // ------------------------------------------------------------
 
   const metaEl = document.getElementById("pageMeta");
-  const notesJsonUrl = {{ (settings.get('url') ~ "/notes.json") | tojson }};
+  const labels = {{ {'page': language['page'], 'of': language['of'], 'search': language['search'], 'tag': language['tag']} | tojson }};
+  const notesJsonUrl = {{ notes_json_url | tojson }};
 
   // A tag of a pre-generated list (notes/tags/<tag>), empty for a common one.
 
@@ -123,7 +124,7 @@
   // Tag filter state (chip)
   let activeTag = pageTag || "all";
 
-  const TAG_SESSION_KEY = "notesActiveTag";
+  const TAG_SESSION_KEY = {{ ("notesActiveTag_" ~ current_language) | tojson }};
 
   // A pre-generated list is filtered by its own tag, so a saved one has to be
   // ignored: an URL wins over a state of a previously visited page.
@@ -183,7 +184,7 @@
     paginationEl.classList.remove("hidden");
 
     countEl.textContent = String(totalNotes);
-    pageInfoEl.textContent = `Страница ${page} из ${totalPages}`;
+    pageInfoEl.textContent = `${labels.page} ${page} ${labels.of} ${totalPages}`;
   }
 
   function showSearchMode() {
@@ -240,9 +241,9 @@
     const hasQ = (q || "").trim().length > 0;
     const hasTag = tag && tag !== "all";
 
-    if (hasQ && hasTag) return `Поиск + #${normalizeTag(tag)}`;
-    if (hasTag) return `Тег: #${normalizeTag(tag)}`;
-    return "Поиск";
+    if (hasQ && hasTag) return `${labels.search} + #${normalizeTag(tag)}`;
+    if (hasTag) return `${labels.tag}: #${normalizeTag(tag)}`;
+    return labels.search;
   }
 
   async function runSearch() {

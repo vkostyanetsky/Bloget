@@ -78,7 +78,7 @@
         {
           title: {{ project.title | tojson }},
           description: {{ project.description | tojson }},
-          image: {{ (settings.get('url') ~ "/projects/" ~ project.folder_name ~ "/thumbnail.png") | tojson }},
+          image: {{ (site_url(project.path ~ "/" ~ project.image("thumbnail.png")) if project.image("thumbnail.png") else "") | tojson }},
           {#
             A chip the blog's metadata knows nothing about is neither named
             nor clickable: there is no chip above the list to filter by.
@@ -87,12 +87,12 @@
             {% for stack in project.metadata.stacks %}
             {
               key: {{ stack | tojson }},
-              title: {{ stacks[stack] | default('') | tojson }},
+              title: {{ stacks.get(stack, stack) | tojson }},
               known: {{ (stack in stacks) | tojson }},
             },
             {% endfor %}
           ],
-          href: {{ project.folder_name | tojson }},
+          href: {{ site_url(project.path) | tojson }},
         },
         {% endfor %}
       ];
@@ -132,7 +132,7 @@
   // - persists on F5 / reload
   // - cleared when tab/browser is closed
   // ------------------------------------------------------------
-  const STATE_KEY = "projects_ui_state_v1";
+  const STATE_KEY = {{ ("projects_ui_state_v1_" ~ current_language) | tojson }};
 
   function saveState() {
     try {
@@ -232,7 +232,7 @@
     const body = `
       <div class="flex flex-col gap-3 p-4">
         <div class="flex items-start justify-between gap-3">
-          <a href="{{ settings.get('url') }}/{{ projects_folder }}/${project.href}" class="inline text-2xl font-semibold tracking-tight hover:underline">
+          <a href="${escapeAttr(project.href)}" class="inline text-2xl font-semibold tracking-tight hover:underline">
             <h3 class="text-lg font-semibold leading-snug tracking-tight">${escapeHtml(project.title)}</h3>
           </a>
         </div>
@@ -249,14 +249,14 @@
       return `
         <article class="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:bg-slate-50">
           <div class="flex flex-col md:flex-row">
-            <div class="md:w-[320px]">
+            ${project.image ? `<div class="md:w-[320px]">
               <img
-                src="${project.image}"
+                src="${escapeAttr(project.image)}"
                 alt="${escapeAttr(project.title)}"
                 class="h-48 w-full object-cover md:h-full"
                 loading="lazy"
               />
-            </div>
+            </div>` : ""}
             <div class="flex-1">${body}</div>
           </div>
         </article>
@@ -265,12 +265,12 @@
 
     return `
       <article class="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:bg-slate-50">
-        <img
-          src="${project.image}"
+        ${project.image ? `<img
+          src="${escapeAttr(project.image)}"
           alt="${escapeAttr(project.title)}"
           class="h-44 w-full object-cover"
           loading="lazy"
-        />
+        />` : ""}
         ${body}
       </article>
     `;

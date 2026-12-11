@@ -25,7 +25,7 @@
         {% if previous_note_path != '' %}
         <a
           id="prevLink"
-          href="{{ settings['url'] }}/{{previous_note_path}}"
+          href="{{ site_url(previous_note_path) }}"
           class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50"
         >
           ← {{ previous_note_title }}
@@ -35,7 +35,7 @@
         {% if next_note_path != '' %}
         <a
           id="nextLink"
-          href="{{ settings['url'] }}/{{ next_note_path }}"
+          href="{{ site_url(next_note_path) }}"
           class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 transition hover:bg-slate-50"
         >
           {{ next_note_title }} →

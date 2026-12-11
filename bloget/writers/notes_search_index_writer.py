@@ -72,7 +72,8 @@ def write_notes_search_index(
     payload = _build_notes_payload(rendered)
 
     file_text = json.dumps(payload, ensure_ascii=False, indent=2)
-    file_path = os.path.join(metadata.paths["output"], "notes.json")
+    file_path = os.path.join(metadata.paths["output"], metadata.route("notes.json"))
+    utils.make_folder(os.path.dirname(file_path))
     utils.make_file(file_path, file_text)
 
     logging.info("NOTES SEARCH INDEX BUILDING DONE")

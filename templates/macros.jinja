@@ -17,7 +17,7 @@
 
             {% if show_title %}            
             <header class="space-y-2">
-            <a href="{{ settings['url'] }}/{{ note.path }}"
+            <a href="{{ site_url(note.path) }}"
                 class="inline text-2xl font-semibold tracking-tight hover:underline">
                 {{ note.title }}
             </a>
@@ -31,7 +31,7 @@
                 {% for tag in note.tags %}
                 <div class="flex flex-wrap gap-2">
                     {% if tag not in tags %}
-                    <span class="{{ tag_chip_class }}">{{ tags[tag] }}</span>
+                    <span class="{{ tag_chip_class }}">{{ tags.get(tag, tag) }}</span>
                     {% elif tag_urls %}
                     <a href="{{ tag_urls[tag] }}" class="{{ tag_chip_class_clickable }}">{{ tags[tag] }}</a>
                     {% else %}

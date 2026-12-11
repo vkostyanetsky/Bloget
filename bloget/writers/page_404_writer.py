@@ -1,41 +1,37 @@
-"""
-Implementation of page 404 building functionality.
-"""
+"""One bilingual 404.html for static hosting, including GitHub Pages."""
 
-import logging
 import os
+from bs4 import BeautifulSoup
 
 from bloget import utils
-from bloget.readers import metadata_reader
 from bloget.writers.utils import page_writing_utils
 
 
-def write_page_404(metadata: metadata_reader.BlogMetadata) -> None:
-    """
-    Builds & writes the 404 page.
-    """
-
-    logging.info("PAGE 404 BUILDING...")
-
-    file_text = _get_file_text(metadata)
-    file_path = os.path.join(metadata.paths["output"], "404.html")
-
-    utils.make_file(file_path, file_text)
-
-    logging.info("PAGE 404 BUILDING DONE")
-
-
-def _get_file_text(metadata: metadata_reader.BlogMetadata) -> str:
-    """
-    Returns content of the page 404 file.
-    """
-
-    template_parameters = page_writing_utils.get_html_template_parameters(
-        metadata=metadata,
-        page_title=metadata.language["page_404_title"],
-        page_description="",
-        page_path="404.html",
-        page_is_editable=False,
+def _parameters(metadata):
+    result = page_writing_utils.get_html_template_parameters(
+        metadata, metadata.language["page_404_title"], "", "404.html", False
     )
+    result["alternate_urls"] = {}
+    result["translation_url"] = ""
+    return result
 
-    return metadata.templates.get_template("404.jinja").render(template_parameters)
+
+def write_page_404(contexts) -> None:
+    """Embed both localized bodies; a short script chooses by the requested URL."""
+    metadata = contexts[0]
+    template = metadata.templates.get_template("404.jinja")
+    versions = {}
+    for context in contexts[1:]:
+        html = template.render(_parameters(context))
+        body = BeautifulSoup(html, "html.parser").body
+        versions[context.current_language] = {
+            "title": context.language["page_404_title"],
+            "rss_url": context.url("rss.xml"),
+            "rss_title": context.language["site_title"],
+            "body": body.decode_contents(),
+        }
+    parameters = _parameters(metadata)
+    parameters["error_versions"] = versions
+    utils.make_file(
+        os.path.join(metadata.paths["output"], "404.html"), template.render(parameters)
+    )

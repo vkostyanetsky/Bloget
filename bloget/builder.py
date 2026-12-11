@@ -10,7 +10,7 @@ import logging
 import os
 import shutil
 
-from bloget import utils, webserver
+from bloget import build_plan, utils, webserver
 from bloget.readers import metadata_reader, pages_reader
 from bloget.writers import (
     note_writer,
@@ -35,22 +35,30 @@ def build_blog(arguments: argparse.Namespace) -> None:
 
     metadata = metadata_reader.get_metadata(arguments)
 
-    pages = pages_reader.get_pages(metadata, arguments.include_drafts)
+    _check_output_path(metadata)
+    pages_reader.validate_sources(metadata)
+    contexts = [metadata] + [
+        metadata_reader.for_language(metadata, code, True)
+        for code in metadata.languages
+    ]
+    builds = [
+        (context, pages_reader.get_pages(context, arguments.include_drafts))
+        for context in contexts
+    ]
+    build_plan.validate(builds)
 
     _clear_output(metadata)
+    for context, pages in builds:
+        text_writer.write_texts(pages, context)
+        project_writer.write_projects(pages, context)
+        projects_list_writer.write_projects_list(pages, context)
+        note_writer.write_notes(pages, context)
+        notes_list_writer.write_note_lists(pages, context)
+        notes_search_index_writer.write_notes_search_index(pages, context)
+        rss_feed_writer.write_rss_feed(pages, context)
 
-    text_writer.write_texts(pages, metadata)
-
-    project_writer.write_projects(pages, metadata)
-    projects_list_writer.write_projects_list(pages, metadata)
-
-    note_writer.write_notes(pages, metadata)
-    notes_list_writer.write_note_lists(pages, metadata)
-    notes_search_index_writer.write_notes_search_index(pages, metadata)
-
-    sitemap_writer.write_sitemap(pages, metadata)
-    rss_feed_writer.write_rss_feed(pages, metadata)
-    page_404_writer.write_page_404(metadata)
+    sitemap_writer.write_sitemap(builds)
+    page_404_writer.write_page_404(contexts)
     robots_writer.write_robots(metadata)
 
     _copy_public(metadata)
@@ -93,6 +101,8 @@ def _clear_output(metadata: metadata_reader.BlogMetadata) -> None:
     _check_output_path(metadata)
 
     output_path = metadata.paths["output"]
+
+    utils.make_folder(output_path)
 
     try:
         for item in os.listdir(output_path):

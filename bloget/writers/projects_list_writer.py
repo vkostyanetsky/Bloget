@@ -24,23 +24,19 @@ def write_projects_list(
 
     logging.info("PROJECT LIST BUILDING...")
 
-    folder_path = os.path.join(metadata.paths["output"], constants.PROJECTS_FOLDER_NAME)
+    folder_path = os.path.join(
+        metadata.paths["output"], metadata.route(constants.PROJECTS_FOLDER_NAME)
+    )
 
     projects = sorted(pages.projects, key=lambda project: project.created, reverse=True)
 
     _write_projects_list(
         projects=projects,
-        page_path=constants.PROJECTS_FOLDER_NAME,
+        page_path=metadata.route(constants.PROJECTS_FOLDER_NAME),
         folder_path=folder_path,
         stack=None,
         metadata=metadata,
     )
-
-    for project in projects:
-        project_folder_path = os.path.join(folder_path, project.folder_name)
-        utils.make_folder(project_folder_path)
-
-        page_writing_utils.copy_page_attachments(project, project_folder_path)
 
     _write_projects_lists_by_stacks(projects, folder_path, metadata)
 
@@ -70,8 +66,10 @@ def _write_projects_lists_by_stacks(
 
         _write_projects_list(
             projects=projects,
-            page_path=taxonomy_utils.get_term_page_path(
-                constants.PROJECTS_FOLDER_NAME, constants.STACKS_FOLDER_NAME, stack
+            page_path=metadata.route(
+                taxonomy_utils.get_term_page_path(
+                    constants.PROJECTS_FOLDER_NAME, constants.STACKS_FOLDER_NAME, stack
+                )
             ),
             folder_path=taxonomy_utils.get_term_folder_path(
                 projects_folder_path, constants.STACKS_FOLDER_NAME, stack
@@ -147,7 +145,7 @@ def _get_template_parameters(
     )
 
     result["projects"] = projects
-    result["projects_folder"] = constants.PROJECTS_FOLDER_NAME
+    result["projects_folder"] = metadata.route(constants.PROJECTS_FOLDER_NAME)
 
     # A pre-generated list of a stack knows the stack it is filtered by, so
     # that its chips are able to show which filter is applied.

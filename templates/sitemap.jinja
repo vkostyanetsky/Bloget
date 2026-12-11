@@ -1,7 +1,10 @@
-<urlset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
+<urlset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
     {% for link in links %}
     <url>
         <loc>{{ link['loc'] }}</loc>
+        {% for code, alternate_url in link['alternates'].items() %}
+        <xhtml:link rel="alternate" hreflang="{{ code }}" href="{{ alternate_url }}"/>
+        {% endfor %}
         <lastmod>{{ link['lastmod'] }}</lastmod>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>

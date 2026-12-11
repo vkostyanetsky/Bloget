@@ -12,7 +12,6 @@ chips, and both have a pre-generated page which lists pages of a term:
 
 import os
 from collections.abc import Callable, Iterable
-from urllib.parse import quote
 
 from bloget import utils
 from bloget.readers import metadata_reader, page_reader
@@ -97,7 +96,7 @@ def get_term_page_path(section_name: str, taxonomy_name: str, term: str) -> str:
     For instance: notes/tags/python
     """
 
-    return f"{section_name}/{taxonomy_name}/{quote(term, safe='')}"
+    return f"{section_name}/{taxonomy_name}/{term}"
 
 
 def get_term_page_url(
@@ -114,7 +113,7 @@ def get_term_page_url(
 
     page_path = get_term_page_path(section_name, taxonomy_name, term)
 
-    return f"{metadata.settings['url']}/{page_path}/"
+    return metadata.url(page_path) + "/"
 
 
 def get_term_page_urls(

@@ -11,3 +11,23 @@
     </article>
 
 {% endblock %}
+{% block body_extra %}
+{% if error_versions is defined %}
+<script>
+(() => {
+  const versions = {{ error_versions | tojson }};
+  const parts = window.location.pathname.split('/').filter(Boolean);
+  const candidate = ['notes', 'projects'].includes(parts[0]) ? parts[1] : parts[0];
+  const language = Object.hasOwn(versions, candidate) ? candidate : {{ current_language | tojson }};
+  const version = versions[language];
+  document.documentElement.lang = language;
+  document.title = version.title;
+  document.querySelector('meta[property="og:title"]').content = version.title;
+  const rss = document.querySelector('link[type="application/rss+xml"]');
+  rss.href = version.rss_url;
+  rss.title = version.rss_title;
+  if (language !== {{ current_language | tojson }}) document.body.innerHTML = version.body;
+})();
+</script>
+{% endif %}
+{% endblock %}

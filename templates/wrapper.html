@@ -1,7 +1,7 @@
 {% import "macros.jinja" as macros %}
 
 <!doctype html>
-<html lang="ru" class="text-[18px] leading-[1.65]">
+<html lang="{{ current_language }}" class="text-[18px] leading-[1.65]">
   <head>
 
     <meta charset="utf-8">
@@ -12,9 +12,17 @@
 
     <meta name="description" content="{{ page_description }}" />
     
+    {% if alternate_urls %}
+    <link rel="canonical" href="{{ canonical_url }}">
+    {% for code, alternate_url in alternate_urls.items() %}
+    <link rel="alternate" hreflang="{{ code }}" href="{{ alternate_url }}">
+    {% endfor %}
+    {% endif %}
+    {% block head_extra %}{% endblock %}
+
     <!-- RSS -->
 
-    <link rel="alternate" type="application/rss+xml" title="{{ language['site_title'] }}" href="{{ settings['url'] }}/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="{{ language['site_title'] }}" href="{{ rss_url }}" />
 
     <!-- Icons -->
 
@@ -29,7 +37,7 @@
     <meta property="og:description" content="{{ page_description }}"/>
     <meta property="og:image" content="{{ settings['url'] }}/assets/images/og.jpg">
     <meta property="og:type" content="article"/>
-    <meta property="og:url" content= "{{ settings['url'] }}/{{ page_path }}" />    
+    <meta property="og:url" content="{{ canonical_url }}" />
 
     <!-- CSS -->
      
@@ -63,31 +71,31 @@
                     {% set item_active = item_base ~ " text-black font-medium" %}
 
                     {# site title #}
-                    {% if page_path == '' %}
+                    {% if page_source_path == '' %}
                     <span class="{{ item_active }}">{{ language.get('site_title') }}</span>
                     {% else %}
-                    <a class="{{ link_blue }}" href="{{ settings['url'] }}/">{{ language['site_title'] }}</a>
+                    <a class="{{ link_blue }}" href="{{ home_url }}/">{{ language['site_title'] }}</a>
                     {% endif %}
 
                     {# projects: temporarily hidden from the menu; set to true to bring it back #}
                     {% set show_projects_link = false %}
                     {% if show_projects_link %}
-                    {% if page_path == 'projects' %}
+                    {% if page_source_path == 'projects' %}
                     <span class="{{ item_active }}">{{ language.get('projects') }}</span>
-                    {% elif page_path.startswith('projects') %}
-                    <a class="{{ link_orange }}" href="{{ settings['url'] }}/projects/">{{ language['projects'] }}</a>
+                    {% elif page_source_path.startswith('projects') %}
+                    <a class="{{ link_orange }}" href="{{ projects_url }}">{{ language['projects'] }}</a>
                     {% else %}
-                    <a class="{{ link_blue }}" href="{{ settings['url'] }}/projects/">{{ language['projects'] }}</a>
+                    <a class="{{ link_blue }}" href="{{ projects_url }}">{{ language['projects'] }}</a>
                     {% endif %}
                     {% endif %}
 
                     {# notes #}
-                    {% if page_path == 'notes' %}
+                    {% if page_source_path == 'notes' %}
                     <span class="{{ item_active }}">{{ language.get('notes') }}</span>
-                    {% elif page_path.startswith('notes') %}
-                    <a class="{{ link_orange }}" href="{{ settings['url'] }}/notes/">{{ language['notes'] }}</a>
+                    {% elif page_source_path.startswith('notes') %}
+                    <a class="{{ link_orange }}" href="{{ notes_url }}">{{ language['notes'] }}</a>
                     {% else %}
-                    <a class="{{ link_blue }}" href="{{ settings['url'] }}/notes/">{{ language['notes'] }}</a>
+                    <a class="{{ link_blue }}" href="{{ notes_url }}">{{ language['notes'] }}</a>
                     {% endif %}
                 </nav>
 
@@ -109,14 +117,14 @@
                     {% endif %}
                     {% endif %}
 
-                    {% if settings['mirror_url'] != '' %}
-                    {% set mirror_base = settings['mirror_url'].rstrip('/') %}
+                    {% if translation_url %}
+
                     <a
-                        href="{{ mirror_base }}/{{ page_path }}"
+                        href="{{ translation_url }}"
                         class="inline-block text-[1rem] leading-tight text-blue-600 border-b border-current no-underline transition-opacity hover:opacity-70"
-                        title="{{ settings['mirror_language_code']|upper }}"
+                        title="{{ other_language|upper }}"
                     >
-                        {{ settings['mirror_language_code']|upper }}
+                        {{ other_language|upper }}
                     </a>
                     {% endif %}
                 </div>
@@ -144,7 +152,7 @@
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p>{{ language['full_name'] }}</p>
           <p>
-            <a class="text-slate-900 underline decoration-slate-300 hover:decoration-slate-500" href="{{ settings.get('url') }}/rss.xml">RSS</a>
+            <a class="text-slate-900 underline decoration-slate-300 hover:decoration-slate-500" href="{{ rss_url }}">RSS</a>
             <span class="mx-2 text-slate-300">·</span>
             <a class="text-slate-900 underline decoration-slate-300 hover:decoration-slate-500" href="https://github.com/vkostyanetsky">GitHub</a>
             <span class="mx-2 text-slate-300">·</span>
@@ -154,5 +162,6 @@
       </div>
     </footer>
 
+    {% block body_extra %}{% endblock %}
   </body>
 </html>

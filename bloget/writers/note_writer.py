@@ -8,7 +8,7 @@ import logging
 import os
 import typing
 
-from bloget import constants, utils
+from bloget import constants, routing, utils
 from bloget.readers import metadata_reader, page_reader, pages_reader
 from bloget.writers.utils import page_writing_utils, taxonomy_utils
 
@@ -140,7 +140,7 @@ def _get_template_parameters(
 def _get_note_page_url(
     note_page_path: str, metadata: metadata_reader.BlogMetadata
 ) -> str:
-    return f"{metadata.settings['url']}/{note_page_path}"
+    return routing.url(metadata.settings["url"], note_page_path)
 
 
 def _get_output_folder_path(
@@ -151,9 +151,7 @@ def _get_output_folder_path(
     Returns path to note's folder.
     """
 
-    result = os.path.join(metadata.paths["output"], constants.NOTES_FOLDER_NAME)
-
-    return os.path.join(result, page.folder_name)
+    return os.path.join(metadata.paths["output"], page.path)
 
 
 def _get_note_page_path(note: page_reader.BlogPage) -> str:
@@ -163,4 +161,4 @@ def _get_note_page_path(note: page_reader.BlogPage) -> str:
     For instance, notes/note_name
     """
 
-    return f"{constants.NOTES_FOLDER_NAME}/{note.folder_name}"
+    return note.path

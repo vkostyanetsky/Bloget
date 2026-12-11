@@ -7,7 +7,7 @@ import email.utils
 import logging
 import os
 
-from bloget import utils
+from bloget import routing, utils
 from bloget.readers import metadata_reader, pages_reader
 
 RSS_ITEMS_LIMIT = 10
@@ -24,8 +24,9 @@ def write_rss_feed(
     logging.info("RSS FEED BUILDING")
 
     file_text = _get_file_text(pages, metadata)
-    file_path = os.path.join(metadata.paths["output"], "rss.xml")
+    file_path = os.path.join(metadata.paths["output"], metadata.route("rss.xml"))
 
+    utils.make_folder(os.path.dirname(file_path))
     utils.make_file(file_path, file_text)
 
     logging.info("RSS FEED BUILDING DONE")
@@ -39,7 +40,8 @@ def _get_file_text(
     """
 
     template_parameters = {
-        "settings": metadata.settings,
+        "settings": dict(metadata.settings, language_code=metadata.current_language),
+        "home_url": metadata.url(""),
         "language": metadata.language,
         "items": _get_rss_items(pages, metadata),
     }
@@ -71,8 +73,13 @@ def _get_rss_items(
         if in_feed:
             item = {
                 "title": note.title,
-                "link": f"{metadata.settings['url']}/{note.path}",
-                "guid": f"note-{note.folder_name}",
+                "link": routing.url(metadata.settings["url"], note.path),
+                "guid": f"note-{note.folder_name}"
+                + (
+                    f"-{metadata.current_language}"
+                    if metadata.current_language != metadata.languages[0]
+                    else ""
+                ),
                 "pub_date": _get_pub_date(note.created),
                 "description": note.text,
             }

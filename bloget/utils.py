@@ -39,7 +39,7 @@ def copy_file(source_path: str, target_path: str) -> None:
 
     try:
         if os.path.isdir(source_path):
-            shutil.copytree(source_path, target_path)
+            shutil.copytree(source_path, target_path, dirs_exist_ok=True)
         else:
             shutil.copy2(source_path, target_path)
 
@@ -87,9 +87,11 @@ def read_yaml_file(file_path: str) -> dict[str, str]:
         with open(file=file_path, encoding=constants.ENCODING) as yaml_file:
             result = yaml.safe_load(yaml_file)
 
-    except IOError:
-        raise_error(f"Unable to read a file: {file_path}")
+    except (OSError, yaml.YAMLError) as error:
+        raise_error(f"Unable to read YAML file {file_path}: {error}")
 
+    if not isinstance(result, dict):
+        raise_error(f"Expected a YAML mapping in {file_path}")
     return result
 
 
@@ -111,7 +113,12 @@ def read_markdown_with_frontmatter(file_path: str) -> tuple[dict[str, Any], str]
         return {}, content
 
     frontmatter_raw = match.group(1)
-    frontmatter = yaml.safe_load(frontmatter_raw) or {}
+    try:
+        frontmatter = yaml.safe_load(frontmatter_raw) or {}
+    except yaml.YAMLError as error:
+        raise_error(f"Invalid frontmatter in {file_path}: {error}")
+    if not isinstance(frontmatter, dict):
+        raise_error(f"Expected frontmatter mapping in {file_path}")
     body = content[match.end() :]
 
     return frontmatter, body

@@ -8,7 +8,7 @@ import logging
 import os
 import typing
 
-from bloget import utils
+from bloget import routing, utils
 from bloget.readers import metadata_reader, page_reader
 
 
@@ -70,6 +70,7 @@ def html_template_parameters_for_page(
     )
 
     result["page_text"] = page.text
+    result["cover"] = page.image("cover.png")
 
     return result
 
@@ -87,7 +88,38 @@ def get_html_template_parameters(
 
     page_edit_url = _get_page_edit_url(metadata, page_path, page_is_editable)
 
+    logical_path = routing.unlocalize(page_path, metadata.languages)
+    other = next(
+        code for code in metadata.languages if code != metadata.current_language
+    )
+    target = logical_path
+    available = metadata.available_routes.get(other, set())
+    if target not in available:
+        target = target.rsplit("/page-", 1)[0]
+    if target not in available:
+        target = (
+            logical_path.split("/", 1)[0]
+            if logical_path.split("/", 1)[0] in routing.SECTIONS
+            else ""
+        )
     return {
+        "current_language": metadata.current_language,
+        "other_language": other,
+        "home_url": metadata.url("").rstrip("/"),
+        "notes_url": metadata.url("notes") + "/",
+        "projects_url": metadata.url("projects") + "/",
+        "rss_url": metadata.url("rss.xml"),
+        "notes_json_url": metadata.url("notes.json"),
+        "page_source_path": logical_path,
+        "canonical_url": metadata.canonical_url(logical_path),
+        "alternate_urls": {
+            code: metadata.canonical_url(logical_path, code)
+            for code in metadata.languages
+            if logical_path in metadata.available_routes.get(code, set())
+        },
+        "translation_url": routing.url(
+            metadata.settings["url"], routing.localize(target, other)
+        ),
         "stacks": metadata.stacks,
         "language": metadata.language,
         "settings": metadata.settings,
@@ -130,11 +162,12 @@ def _get_page_edit_url(
             f"https://github.com/{metadata.settings['github_repository']}/edit/main"
         ]
 
-        if page_path:
-            parts.append(page_path)
+        source_path = routing.unlocalize(page_path, metadata.languages)
+        if source_path:
+            parts.append(source_path)
 
-        parts.append("index.md")
+        parts.append(f"{metadata.current_language}.md")
 
-        result = "/".join(parts)
+        result = routing.url(parts[0], "/".join(parts[1:]))
 
     return result
